@@ -136,6 +136,7 @@ pub(super) fn generate_droptimizer_input_with(
     options: DropRunOptions,
 ) -> (String, usize, HashMap<String, Value>) {
     let (base_lines, equipped_gear, talents_string, spec) = parse_base_profile(base_profile);
+    let class_name = class_data::detect_class(base_profile).unwrap_or_default();
 
     let mut lines: Vec<String> = Vec::new();
     let mut combo_metadata: HashMap<String, Value> = HashMap::new();
@@ -216,7 +217,7 @@ pub(super) fn generate_droptimizer_input_with(
         let source_item_id = item.get("source_item_id").and_then(|v| v.as_u64());
         // `slot_inherits` is intentionally ignored (kept in the type for API
         // back-compat, no longer authoritative).
-        let mut slots = class_data::inv_type_to_slots(inv_type, &spec);
+        let mut slots = class_data::inv_type_to_slots(inv_type, &class_name, &spec);
 
         if has_two_hand_equipped && !(spec == "fury" && inv_type == 17) {
             slots.retain(|s| *s != "off_hand");
@@ -1448,6 +1449,20 @@ main_hand=,id=200\n";
         let drops = vec![drop(999, 13, vec![])];
         let (_, count, _) = generate_droptimizer_input(profile, &drops, None, &HashMap::new());
         assert_eq!(count, 1);
+    }
+
+    #[test]
+    fn frost_mage_one_hand_drop_never_targets_off_hand() {
+        // Issue #186: "frost" also names the dual-wielding DK spec.
+        let profile = "mage=test\nspec=frost\nmain_hand=,id=100\noff_hand=,id=101\n";
+        let drops = vec![drop(999, 13, vec![])];
+        let (input, count, _) = generate_droptimizer_input(profile, &drops, None, &HashMap::new());
+        assert_eq!(count, 1);
+        assert!(!input.contains("off_hand=,id=999"), "{input}");
+
+        let profile = "deathknight=test\nspec=frost\nmain_hand=,id=100\noff_hand=,id=101\n";
+        let (_, count, _) = generate_droptimizer_input(profile, &drops, None, &HashMap::new());
+        assert_eq!(count, 2);
     }
 
     #[test]

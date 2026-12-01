@@ -11,7 +11,7 @@ use crate::{addon_parser, gear_resolver};
 /// The resolver fans items to all eligible slots via item_db; raw_slot is only a
 /// fallback, so the first eligible slot from the canonical mapping is sufficient.
 pub(super) fn primary_slot_for_inv_type(inv_type: u64) -> &'static str {
-    crate::types::class_data::inv_type_to_slots(inv_type, "")
+    crate::types::class_data::inv_type_to_slots(inv_type, "", "")
         .first()
         .copied()
         .unwrap_or("main_hand")

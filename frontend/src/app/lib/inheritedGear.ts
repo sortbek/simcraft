@@ -55,8 +55,9 @@ const DUAL_WIELD_SPECS: ReadonlySet<string> = new Set([
   'devourer', // demon hunter
 ]);
 
-function canDualWield(spec: string): boolean {
-  return DUAL_WIELD_SPECS.has(spec);
+// 'frost' also names the mage spec, which cannot dual wield.
+function canDualWield(className: string, spec: string): boolean {
+  return className !== 'mage' && DUAL_WIELD_SPECS.has(spec);
 }
 
 /** Parse equipped enchant_id and gem_id per slot from a simc input string.
@@ -106,7 +107,7 @@ export function parseEquippedGear(simcInput: string): EquippedGear {
 }
 
 /** Map an item's inventory_type to candidate gear slots. TS port of backend `inv_type_to_slots`. */
-export function slotsForInvType(invType: number, spec: string): Slot[] {
+export function slotsForInvType(invType: number, className: string, spec: string): Slot[] {
   switch (invType) {
     case 1:
       return ['head'];
@@ -132,7 +133,7 @@ export function slotsForInvType(invType: number, spec: string): Slot[] {
     case 12:
       return ['trinket1', 'trinket2'];
     case 13:
-      return canDualWield(spec) ? ['main_hand', 'off_hand'] : ['main_hand'];
+      return canDualWield(className, spec) ? ['main_hand', 'off_hand'] : ['main_hand'];
     case 14:
       return ['off_hand'];
     case 16:
@@ -155,13 +156,14 @@ export function slotsForInvType(invType: number, spec: string): Slot[] {
  *  drops `off_hand` when a two-hand is equipped, unless the spec is fury (Titan's Grip). */
 export function resolveInherits(
   invType: number | undefined,
+  className: string,
   spec: string,
   equipped: EquippedGear
 ): SlotInherit[] {
   if (!invType) return [];
 
   const normalizedSpec = spec.toLowerCase();
-  let slots = slotsForInvType(invType, normalizedSpec);
+  let slots = slotsForInvType(invType, className.toLowerCase(), normalizedSpec);
 
   const offHandEquipped = Object.prototype.hasOwnProperty.call(equipped, 'off_hand');
   const twoHandEquipped = !offHandEquipped;

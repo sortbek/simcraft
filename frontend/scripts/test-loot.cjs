@@ -189,10 +189,18 @@ const buildLootItemRow = (item, slot, context) =>
 const rowContext = {
   configuration: options,
   equippedGear: { neck: { enchant_id: 42, gem_id: 43 } },
+  className: 'mage',
   spec: 'frost',
   locale: 'en_US',
   selected: new Set(),
 };
+const { resolveInherits } = require('../src/app/lib/inheritedGear.ts');
+test('frost mage one-handers only inherit from the main hand (frost DK dual wields)', () => {
+  const equipped = { main_hand: { enchant_id: 1 }, off_hand: {} };
+  const slots = (className) => resolveInherits(13, className, 'frost', equipped).map((s) => s.slot);
+  assert.deepEqual(slots('mage'), ['main_hand']);
+  assert.deepEqual(slots('deathknight'), ['main_hand', 'off_hand']);
+});
 test('row model prepares upgraded tooltip, inheritance, source and variant identity', () => {
   const drop = {
     ...flexible,

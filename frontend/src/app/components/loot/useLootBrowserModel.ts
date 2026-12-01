@@ -280,6 +280,7 @@ export function useLootBrowserModel(
       buildLootItemRow(item, slot, {
         configuration,
         equippedGear: character.equippedGear,
+        className: character.className ?? '',
         spec: character.specName ?? '',
         locale,
         selected: selection.selected,
