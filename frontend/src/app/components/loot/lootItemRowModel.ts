@@ -35,6 +35,7 @@ export interface LootItemRowModel {
 export interface LootItemRowContext {
   configuration: DropConfiguration;
   equippedGear: EquippedGear;
+  className: string;
   spec: string;
   locale: string;
   selected: Set<string>;
@@ -60,7 +61,12 @@ export function buildLootItemRow(
   const resolved = context.configuration;
   const uid = dropUid(item);
   const selected = context.selected.has(uid);
-  const inherits = resolveInherits(item.inventory_type, context.spec, context.equippedGear);
+  const inherits = resolveInherits(
+    item.inventory_type,
+    context.className,
+    context.spec,
+    context.equippedGear
+  );
   const options =
     context.embellishmentOptions &&
     embellishmentOptionsFor(context.embellishmentOptions, item.item_id);

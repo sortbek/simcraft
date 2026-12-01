@@ -316,7 +316,7 @@ pub fn all_equippable(
             .get("inventoryType")
             .and_then(|v| v.as_u64())
             .unwrap_or(0);
-        if inv_type == 0 || class_data::inv_type_to_slots(inv_type, "").is_empty() {
+        if inv_type == 0 || class_data::inv_type_to_slots(inv_type, "", "").is_empty() {
             return false; // equippable, real gear slot only
         }
         if class_name.is_none() {
@@ -771,7 +771,7 @@ mod tests {
                     .get("inventoryType")
                     .and_then(|v| v.as_u64())
                     .unwrap_or(0);
-                if inv_type == 0 || class_data::inv_type_to_slots(inv_type, "").is_empty() {
+                if inv_type == 0 || class_data::inv_type_to_slots(inv_type, "", "").is_empty() {
                     return None;
                 }
                 let off_ladder: Vec<u64> = ilvl_options(entry)

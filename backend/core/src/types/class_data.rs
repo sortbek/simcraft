@@ -616,7 +616,15 @@ fn find_class(name: &str) -> Option<&'static ClassDef> {
         .find(|c| c.name == n || c.aliases.iter().any(|&a| a == n))
 }
 
-pub fn can_dual_wield(spec: &str) -> bool {
+/// Spec names repeat across classes (frost mage vs frost DK), so the class decides
+/// when known; an unknown class falls back to any spec with that name.
+pub fn can_dual_wield(class_name: &str, spec: &str) -> bool {
+    if let Some(class) = find_class(class_name) {
+        return class
+            .specs
+            .iter()
+            .any(|s| s.name == spec && s.can_dual_wield);
+    }
     CLASSES
         .iter()
         .flat_map(|c| c.specs.iter())
@@ -721,7 +729,7 @@ pub fn class_spec_ids(class_name: &str, spec_name: Option<&str>) -> Vec<u64> {
 // ---- Inventory Type → Gear Slots ----
 
 /// Map an item's inventory_type to eligible gear slot names.
-pub fn inv_type_to_slots(inv_type: u64, spec: &str) -> Vec<&'static str> {
+pub fn inv_type_to_slots(inv_type: u64, class_name: &str, spec: &str) -> Vec<&'static str> {
     match inv_type {
         1 => vec!["head"],
         2 => vec!["neck"],
@@ -735,7 +743,7 @@ pub fn inv_type_to_slots(inv_type: u64, spec: &str) -> Vec<&'static str> {
         11 => vec!["finger1", "finger2"],
         12 => vec!["trinket1", "trinket2"],
         13 => {
-            if can_dual_wield(spec) {
+            if can_dual_wield(class_name, spec) {
                 vec!["main_hand", "off_hand"]
             } else {
                 vec!["main_hand"]
@@ -1089,6 +1097,18 @@ mod tests {
         assert!(
             !sv.weapon_subclasses.contains(&5),
             "SV should NOT allow 2H mace (5) — hunters cannot equip it"
+        );
+    }
+
+    #[test]
+    fn frost_mage_does_not_dual_wield_like_frost_dk() {
+        assert!(!can_dual_wield("mage", "frost"));
+        assert!(can_dual_wield("death_knight", "frost"));
+        assert!(can_dual_wield("deathknight", "frost"));
+        assert_eq!(inv_type_to_slots(13, "mage", "frost"), vec!["main_hand"]);
+        assert_eq!(
+            inv_type_to_slots(13, "deathknight", "frost"),
+            vec!["main_hand", "off_hand"]
         );
     }
 

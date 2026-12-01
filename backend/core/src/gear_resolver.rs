@@ -208,10 +208,10 @@ fn enrich(item: &RawParsedItem, slot: &str) -> ResolvedItem {
 
 /// Determine eligible slots for an item using the item DB's inventory_type.
 /// Falls back to raw_slot + paired slots if no DB info available.
-fn eligible_slots(item: &RawParsedItem, spec: &str) -> Vec<String> {
+fn eligible_slots(item: &RawParsedItem, class_name: &str, spec: &str) -> Vec<String> {
     if let Some(inv_type) = item_db::get_inventory_type(item.item_id) {
         if inv_type > 0 {
-            return class_data::inv_type_to_slots(inv_type, spec)
+            return class_data::inv_type_to_slots(inv_type, class_name, spec)
                 .into_iter()
                 .map(|s| s.to_string())
                 .collect();
@@ -351,7 +351,7 @@ fn resolve_gear_impl(
             continue;
         }
 
-        let item_eligible = eligible_slots(item, spec);
+        let item_eligible = eligible_slots(item, class_name, spec);
         if item_eligible.is_empty() {
             continue;
         }
@@ -1473,5 +1473,34 @@ main_hand=,id=237839,bonus_id=12214/13751/13836/12496"
             let item = resolved.slots[slot].equipped.as_ref().unwrap();
             assert!(!item.can_void_forge, "{slot} must not be forgeable");
         }
+    }
+}
+
+#[cfg(test)]
+mod dual_wield_tests {
+    use super::*;
+    use crate::test_support::ensure_game_data_loaded;
+
+    /// Off-hand alternatives for a profile wielding and carrying Crackling Jade
+    /// Kilij (160216, a one-hand sword both mages and DKs can use).
+    fn off_hand_alternative_ids(class_line: &str, spec: &str) -> Vec<u64> {
+        let profile = format!(
+            "{class_line}=\"Test\"\nlevel=90\nspec={spec}\n\nmain_hand=,id=160216\n\
+             ### Gear from bags\n# main_hand=,id=160216,bonus_id=12835\n"
+        );
+        let parsed = crate::addon_parser::parse_simc_input(&profile);
+        resolve_gear(&parsed)
+            .slots
+            .get("off_hand")
+            .map(|s| s.alternatives.iter().map(|a| a.item_id).collect())
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn frost_mage_gets_no_one_hand_off_hand_alternatives() {
+        ensure_game_data_loaded();
+        // Issue #186: "frost" also names the dual-wielding DK spec.
+        assert_eq!(off_hand_alternative_ids("mage", "frost"), Vec::<u64>::new());
+        assert!(off_hand_alternative_ids("deathknight", "frost").contains(&160216));
     }
 }
