@@ -175,6 +175,7 @@
   "results.statWeights": "Wertegewichtung",
   "results.dps": "DPS",
   "results.hps": "HPS",
+  "results.groupDps": "Gruppen-DPS",
   "results.error": "Fehler (Δ)",
   "results.fightLength": "Kampfdauer",
   "results.targets": "Ziele",

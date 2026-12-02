@@ -570,8 +570,18 @@ pub fn is_dungeon_route_input(simc_input: &str) -> bool {
     })
 }
 
+/// Every actor and profileset is an Augmentation, so all are ranked on the same
+/// group metric (a talent loadout can switch a profileset to another spec).
 fn is_augmentation_input(simc_input: &str) -> bool {
-    crate::types::class_data::detect_spec(simc_input).as_deref() == Some("augmentation")
+    let mut specs = simc_input
+        .lines()
+        .filter_map(|l| {
+            let t = l.trim();
+            t.strip_prefix("spec=")
+                .or_else(|| t.split_once("+=spec=").map(|(_, v)| v))
+        })
+        .peekable();
+    specs.peek().is_some() && specs.all(|v| v.trim() == "augmentation")
 }
 
 /// Build the full simc input from the options Value (convenience wrapper).
@@ -782,7 +792,8 @@ pub fn build_full_simc_input(b: &SimcInputBuild) -> String {
     }
     // A solo Aug is simmed with SimC's stand-in allies; its gear is worth what
     // the whole group does, as Raidbots ranks it. SimC drops single_actor_batch for Aug.
-    if single_actor_batch && is_augmentation_input(simc_input) {
+    let own_dps_metric = options.get("own_dps_metric").and_then(|v| v.as_bool()) == Some(true);
+    if single_actor_batch && !own_dps_metric && is_augmentation_input(simc_input) {
         result.push_str("profileset_metric=raid_dps\n");
     }
     result.push_str("optimize_expressions=1\n");
@@ -1881,10 +1892,10 @@ head=,id=1
 
     #[test]
     fn a_solo_augmentation_is_ranked_on_group_dps() {
-        let build = |input: &str, single_actor_batch: bool| {
+        let build_with = |input: &str, single_actor_batch: bool, options: Value| {
             build_full_simc_input(&SimcInputBuild::new(
                 input,
-                &serde_json::json!({}),
+                &options,
                 "Patchwerk",
                 0.1,
                 1000,
@@ -1895,13 +1906,26 @@ head=,id=1
                 false,
             ))
         };
+        let build = |input: &str, single_actor_batch: bool| {
+            build_with(input, single_actor_batch, serde_json::json!({}))
+        };
         let aug = "evoker=Test\nspec=augmentation\nhead=,id=1\n";
         let dev = "evoker=Test\nspec=devastation\nhead=,id=1\n";
+        let mixed = "evoker=Test\nspec=augmentation\nprofileset.\"Dev\"+=spec=devastation\n";
         assert!(build(aug, true).contains("profileset_metric=raid_dps"));
         assert!(!build(dev, true).contains("raid_dps"));
         assert!(
+            !build(mixed, true).contains("raid_dps"),
+            "a Devastation profileset has no group to be measured on"
+        );
+        assert!(
             !build(aug, false).contains("raid_dps"),
-            "a raid roster sims real allies on its own terms"
+            "custom raid actors are real players, not stand-ins"
+        );
+        assert!(
+            !build_with(aug, true, serde_json::json!({ "own_dps_metric": true }))
+                .contains("raid_dps"),
+            "roster runs compare upgrade % across members"
         );
     }
 

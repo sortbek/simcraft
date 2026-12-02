@@ -175,6 +175,7 @@
   "results.statWeights": "Веса характеристик",
   "results.dps": "DPS",
   "results.hps": "HPS",
+  "results.groupDps": "DPS группы",
   "results.error": "Ошибка (Δ)",
   "results.fightLength": "Длительность боя",
   "results.targets": "Цели",

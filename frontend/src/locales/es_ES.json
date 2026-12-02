@@ -175,6 +175,7 @@
   "results.statWeights": "Pesos de estadísticas",
   "results.dps": "DPS",
   "results.hps": "HPS",
+  "results.groupDps": "DPS de grupo",
   "results.error": "Error (Δ)",
   "results.fightLength": "Duración del combate",
   "results.targets": "Objetivos",

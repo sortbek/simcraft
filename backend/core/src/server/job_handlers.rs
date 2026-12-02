@@ -647,7 +647,11 @@ pub(super) async fn get_sim_csv(path: web::Path<String>, repo: web::Data<JobRepo
         }
     };
 
-    let mut csv = String::from("actor,dps,dps_error\n");
+    let mut csv = if result.get("metric").and_then(|m| m.as_str()) == Some("raid_dps") {
+        String::from("actor,raid_dps,dps_error\n")
+    } else {
+        String::from("actor,dps,dps_error\n")
+    };
 
     if result.get("type").and_then(|t| t.as_str()) == Some("top_gear") {
         if let Some(base_dps) = result.get("base_dps").and_then(|v| v.as_f64()) {

@@ -175,6 +175,7 @@
   "results.statWeights": "Pesos de Atributos",
   "results.dps": "DPS",
   "results.hps": "HPS",
+  "results.groupDps": "DPS do grupo",
   "results.error": "Erro (Δ)",
   "results.fightLength": "Duração da luta",
   "results.targets": "Alvos",
