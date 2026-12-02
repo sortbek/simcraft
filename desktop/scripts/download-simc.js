@@ -67,35 +67,47 @@ function httpGetWithProgress(url, onProgress) {
 
 // ── GitHub release queries ──────────────────────────────────────
 
-/** Cache releases for 60s to avoid hammering the API */
-let _releaseCache = null;
-let _releaseCacheTime = 0;
+// The releases list is no use here: every release shares one created_at (it comes
+// from the tagged commit, which never changes), and new releases can be missing
+// from it for a while. Tag names carry the date, so the newest tag wins.
 
-async function fetchReleases() {
-  if (_releaseCache && Date.now() - _releaseCacheTime < 60_000) return _releaseCache;
-  const data = await httpGet(`https://api.github.com/repos/${REPO}/releases`);
-  _releaseCache = JSON.parse(data.toString());
-  _releaseCacheTime = Date.now();
-  return _releaseCache;
+/** Cache lookups for 60s to avoid hammering the API */
+const _cache = new Map();
+
+async function fetchJsonCached(url) {
+  const hit = _cache.get(url);
+  if (hit && Date.now() - hit.time < 60_000) return hit.value;
+  const value = JSON.parse((await httpGet(url)).toString());
+  _cache.set(url, { value, time: Date.now() });
+  return value;
+}
+
+/** Newest tag name with `prefix` from a git matching-refs response. */
+function newestTag(refs, prefix) {
+  const names = refs
+    .map((r) => r.ref.replace(/^refs\/tags\//, ""))
+    .filter((name) => name.startsWith(prefix))
+    .sort();
+  return names.length ? names[names.length - 1] : null;
 }
 
 async function getLatestRelease(prefix) {
-  const releases = await fetchReleases();
   const asset = PLATFORM_ASSETS[process.platform];
   if (!asset) throw new Error(`Unsupported platform: ${process.platform}`);
 
-  for (const release of releases) {
-    if (!release.tag_name.startsWith(prefix)) continue;
-    const match = release.assets.find((a) => a.name === asset);
-    if (match) {
-      return {
-        tag: release.tag_name,
-        type: prefix.replace("-", ""),
-        assetUrl: match.browser_download_url,
-      };
-    }
-  }
-  return null;
+  // matching-refs is unpaginated, so it holds every tag however many pile up.
+  const refs = await fetchJsonCached(`https://api.github.com/repos/${REPO}/git/matching-refs/tags/${prefix}`);
+  const tag = newestTag(refs, prefix);
+  if (!tag) return null;
+
+  const release = await fetchJsonCached(`https://api.github.com/repos/${REPO}/releases/tags/${tag}`);
+  const match = release.assets.find((a) => a.name === asset);
+  if (!match) return null;
+  return {
+    tag,
+    type: prefix.replace("-", ""),
+    assetUrl: match.browser_download_url,
+  };
 }
 
 function getLatestWeeklyRelease() {
@@ -334,5 +346,6 @@ module.exports = {
   checkForUpdates,
   getLatestWeeklyRelease,
   getLatestNightlyRelease,
+  newestTag,
   BINARY_NAME,
 };
