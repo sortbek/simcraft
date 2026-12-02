@@ -544,9 +544,10 @@ pub fn parse_gear_comparison_result(
     let player = &players[0];
     let empty2 = json!({});
     let collected = player.get("collected_data").unwrap_or(&empty2);
-    let base_dps = collected
-        .get("dps")
-        .and_then(|d| d.get("mean"))
+    let group_metric = uses_group_metric(sim);
+    let base_block = base_metric_block(sim).unwrap_or(&empty2);
+    let base_dps = base_block
+        .get("mean")
         .and_then(|m| m.as_f64())
         .unwrap_or(0.0);
 
@@ -654,10 +655,7 @@ pub fn parse_gear_comparison_result(
         baseline_items
     };
 
-    let baseline_precision_pct = player
-        .get("collected_data")
-        .and_then(|c| c.get("dps"))
-        .and_then(|d| precision_pct_from_simc(d, base_dps));
+    let baseline_precision_pct = precision_pct_from_simc(base_block, base_dps);
     let mut baseline_entry = json!({
         "name": baseline_key.as_deref().unwrap_or("Currently Equipped"),
         "items": baseline_items,
@@ -725,8 +723,7 @@ pub fn parse_gear_comparison_result(
     // Achieved 95% CI half-width as % of mean — same formula as the per-row
     // precision badges so the hero card and the rows agree. Falls back to
     // target_error when mean_std_dev is missing.
-    let dps_block = collected.get("dps").unwrap_or(&empty);
-    let error_pct = precision_pct_from_simc(dps_block, base_dps).unwrap_or(target_error);
+    let error_pct = precision_pct_from_simc(base_block, base_dps).unwrap_or(target_error);
     let dps_error_abs = base_dps * error_pct / 100.0;
 
     let mut out = json!({
@@ -751,10 +748,34 @@ pub fn parse_gear_comparison_result(
         "results": results,
         "equipped_gear": Value::Object(equipped_gear),
     });
+    if group_metric {
+        out["metric"] = json!("raid_dps");
+    }
     if let Some(setup) = extract_setup(sim, player) {
         out["setup"] = setup;
     }
     out
+}
+
+/// Whether profilesets were ranked on the whole group's DPS (`profileset_metric=raid_dps`).
+fn uses_group_metric(sim: &Value) -> bool {
+    sim.get("options")
+        .and_then(|o| o.get("profileset_metric"))
+        .and_then(|v| v.as_str())
+        == Some("raid_dps")
+}
+
+/// The base profile's DPS block on the metric its profilesets were ranked on, so
+/// baseline and combos compare like for like.
+pub fn base_metric_block(sim: &Value) -> Option<&Value> {
+    if uses_group_metric(sim) {
+        return sim.get("statistics").and_then(|s| s.get("raid_dps"));
+    }
+    sim.get("players")?
+        .as_array()?
+        .first()?
+        .get("collected_data")?
+        .get("dps")
 }
 
 /// Adds `setup` to a result stored before it existed, read from the job's raw SimC
@@ -1082,6 +1103,33 @@ mod tests {
             assert_eq!(setup["raid_buffs"]["arcane_intellect"], true);
             assert_eq!(setup["fight_style"], "Patchwerk");
         }
+    }
+
+    /// Profilesets ranked on raid DPS must be compared against the raid DPS
+    /// baseline, not the Aug's own few-percent share of it.
+    #[test]
+    fn group_metric_baseline_is_raid_dps() {
+        let raw = json!({
+            "sim": {
+                "options": { "profileset_metric": "raid_dps" },
+                "statistics": { "raid_dps": { "mean": 1_000_000.0, "mean_std_dev": 500.0 } },
+                "players": [{
+                    "name": "Base",
+                    "collected_data": { "dps": { "mean": 40_000.0, "mean_std_dev": 50.0 } }
+                }],
+                "profilesets": { "results": [{ "name": "Combo 1", "mean": 1_020_000.0 }] }
+            }
+        });
+        let parsed = parse_gear_comparison_result(&raw, None, "top_gear");
+        assert_eq!(parsed["base_dps"], 1_000_000.0);
+        assert_eq!(parsed["metric"], "raid_dps");
+        let combo = parsed["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["name"] == "Combo 1")
+            .unwrap();
+        assert_eq!(combo["delta"], 20_000.0);
     }
 
     #[test]

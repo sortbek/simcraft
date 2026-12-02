@@ -33,7 +33,7 @@ function heroGlow(faction: string | null): string {
 }
 
 interface DpsHeroCardProps {
-  /** "hps" for a healer's result; the number is then healing per second. */
+  /** "hps" for a healer's result; "raid_dps" for a solo Aug, whose number is the group's DPS. */
   metric?: string;
   playerName: string;
   playerClass: string;
@@ -70,6 +70,8 @@ export default function DpsHeroCard({
   aside,
 }: DpsHeroCardProps) {
   const { t } = useLanguage();
+  const unitKey =
+    metric === 'hps' ? 'results.hps' : metric === 'raid_dps' ? 'results.groupDps' : 'results.dps';
   const dpsDelta = baseDps != null && baseDps > 0 ? dps - baseDps : null;
   const dpsDeltaPct = baseDps != null && baseDps > 0 ? ((dps - baseDps) / baseDps) * 100 : null;
 
@@ -130,7 +132,7 @@ export default function DpsHeroCard({
             {formatDpsExact(dps, dps)}
           </span>
           <span className="font-headline text-xl font-extrabold tracking-[0.04em] text-gold-dark">
-            {t(metric === 'hps' ? 'results.hps' : 'results.dps')}
+            {t(unitKey)}
           </span>
         </div>
         {dpsDelta != null && dpsDeltaPct != null && (
@@ -153,7 +155,7 @@ export default function DpsHeroCard({
             <HeroMetaStat
               label={t('results.error')}
               value={`± ${targetError}%`}
-              note={`± ${Math.round((targetError / 100) * dps).toLocaleString()} ${t('results.dps')}`}
+              note={`± ${Math.round((targetError / 100) * dps).toLocaleString()} ${t(unitKey)}`}
             />
           )}
           {fightLength != null && (
