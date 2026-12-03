@@ -122,6 +122,8 @@ export default function TopGearResults({
   );
   useWowheadTooltips([wowheadKey]);
 
+  // A Quick Sim re-run reports the Aug's own DPS, which can't confirm a group-DPS row.
+  const verifyJobId = metric === 'raid_dps' ? undefined : sourceJobId;
   const hasGearOverview = equippedGear && Object.keys(equippedGear).length > 0;
   const characterRenderUrl = getCharacterRenderUrl(
     useRealmSlug(playerRealm),
@@ -205,7 +207,7 @@ export default function TopGearResults({
           onSelectResult={setSelectedResultName}
           compareResultName={compareResultName}
           onCompareResult={toggleCompareResult}
-          sourceJobId={sourceJobId}
+          sourceJobId={verifyJobId}
         />
       )}
 
@@ -224,7 +226,7 @@ export default function TopGearResults({
         itemInfoMap={itemInfoMap}
         enchantInfoMap={enchantInfoMap}
         gemInfoMap={gemInfoMap}
-        sourceJobId={sourceJobId}
+        sourceJobId={verifyJobId}
       />
     </div>
   );

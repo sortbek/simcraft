@@ -92,6 +92,7 @@ docker compose -f docker-compose.dev.yml up --build
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Backend API URL (frontend build-time) |
 | `FRONTEND_DIR` | _(unset)_ | Path to static frontend files (standalone mode) |
 | `ADMIN_PASSWORD` | _(unset)_ | Password to access the admin panel at `/admin`. Panel is disabled if not set |
+| `APP_NAME` | _(unset)_ | Name shown in the sidebar and browser tab instead of SimHammer, with a small "Powered by SimHammer" link |
 | `MAX_JOBS` | `50` / `200` | Max retained jobs (desktop / web) |
 | `MAX_COMBINATIONS` | `500` | Max gear combinations for Top Gear sims (configurable via admin panel) |
 | `MAX_SCENARIOS` | `10` | Max scenarios per batch, `0` to disable (configurable via admin panel) |

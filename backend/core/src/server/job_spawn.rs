@@ -270,6 +270,7 @@ pub(crate) async fn submit_profileset_sim(
         repo,
         log_buffer,
         force_single_pass,
+        false,
     )
     .await
     {
@@ -303,9 +304,13 @@ async fn insert_and_spawn_profileset_job(
     repo: &JobRepo,
     log_buffer: &Arc<LogBuffer>,
     force_single_pass: bool,
+    own_dps_metric: bool,
 ) -> Result<(String, String), sqlx::Error> {
     let provider_id_str = provider.id().to_string();
     let mut options_json = options.to_json();
+    if own_dps_metric {
+        options_json["own_dps_metric"] = serde_json::json!(true);
+    }
     // `display_input` is the final ready-to-execute text (stored on the Job, handed
     // to the provider). `prebuilt: true` tells simc_runner to skip its rebuild;
     // SimmitProvider submits the text as-is.
@@ -441,6 +446,7 @@ pub(crate) async fn spawn_droptimizer_child(
         repo,
         log_buffer,
         true, // roster loot report: run all combos in one pass at target_error (no staging)
+        true, // upgrade % is compared across members, so an Aug stays on its own DPS
     )
     .await?;
     Ok(job_id)
@@ -637,6 +643,7 @@ mod tests {
             &avail,
             &repo,
             &log_buffer,
+            false,
             false,
         )
         .await
