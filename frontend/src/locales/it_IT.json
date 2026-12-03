@@ -6,7 +6,7 @@
   "nav.discord": "Discord",
   "nav.github": "GitHub",
   "nav.website": "Sito Web",
-  "nav.app": "SimHammer",
+  "nav.poweredBy": "Basato su {name}",
   "layout.pasteSimcExport": "Incolla l'esportazione dell'addon SimC...",
   "layout.noCharacter": "Nessun personaggio",
   "layout.pasteSimcExportFull": "Incolla qui la tua esportazione dell'addon SimC...",

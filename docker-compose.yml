@@ -20,6 +20,7 @@ services:
       - SIMC_ENABLED_BRANCHES=${SIMC_ENABLED_BRANCHES:-weekly}
       - SIMC_CHECK_INTERVAL=${SIMC_CHECK_INTERVAL:-3600}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - APP_NAME=${APP_NAME:-}
 
   frontend:
     build:
@@ -52,6 +53,7 @@ services:
       - MAX_COMBINATIONS=2
       - MAX_SCENARIOS=0
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - APP_NAME=${APP_NAME:-}
 
 volumes:
   simhammer-db:

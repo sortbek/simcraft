@@ -44,6 +44,14 @@ pub(super) async fn get_config() -> HttpResponse {
     if max_combos > 0 {
         config["max_combinations"] = json!(max_combos);
     }
+    // A self-hosted instance can brand the UI with its own name.
+    if let Some(name) = std::env::var("APP_NAME")
+        .ok()
+        .map(|n| n.trim().to_string())
+        .filter(|n| !n.is_empty())
+    {
+        config["app_name"] = json!(name);
+    }
     HttpResponse::Ok().json(config)
 }
 

@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { useSimContext } from '../sim-config/SimContext';
 import { FOREVER_REALM, foreverRuleset, type Game } from '../../lib/game';
 import { useLanguage } from '../../lib/i18n';
+import { useAppName } from '../../lib/appName';
 import { parseCharacterInfo } from '../../lib/character';
 import { useRealmSlug } from '../../lib/realms';
 import { ROUTES, SIM_RESULT_PREFIX } from '../../lib/routes';
@@ -97,6 +98,7 @@ function QuestionCards({
 
 function Welcome({ backdrop }: { backdrop: string | null }) {
   const { t } = useLanguage();
+  const appName = useAppName().name;
   const { setSimcInput } = useSimContext();
   return (
     <div className="space-y-6">
@@ -108,7 +110,7 @@ function Welcome({ backdrop }: { backdrop: string | null }) {
           />
         )}
         <div className="relative max-w-[620px]">
-          <span className="lbl !text-gold">{t('home.welcomeEyebrow')}</span>
+          <span className="lbl !text-gold">{appName}</span>
           <h1 className="mb-3 mt-3.5 font-headline text-[40px] font-extrabold leading-[1.05] tracking-[-0.01em] text-on-surface">
             {t('home.welcomeTitle')}
           </h1>
