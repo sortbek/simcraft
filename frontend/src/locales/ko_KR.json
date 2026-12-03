@@ -221,6 +221,7 @@
   "results.statWeights": "능력치 가중치",
   "results.dps": "DPS",
   "results.hps": "HPS",
+  "results.groupDps": "그룹 DPS",
   "results.error": "오차 (Δ)",
   "results.fightLength": "전투 시간",
   "results.targets": "대상 수",

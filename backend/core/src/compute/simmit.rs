@@ -213,6 +213,11 @@ pub fn strip_simmit_blocked_directives(input: &str) -> String {
             if BLOCKED_PREFIX_GLOBS.iter().any(|g| key.starts_with(g)) {
                 return false;
             }
+            // Simmit returns only the base actor's own DPS, so profilesets must be
+            // ranked on that too for the baseline to compare.
+            if key == "profileset_metric" {
+                return false;
+            }
             true
         })
         .collect::<Vec<_>>()
@@ -989,6 +994,11 @@ mod tests {
         let out = strip_simmit_blocked_directives(
             "dps_plot_stats=strength\ndps_plot_iterations=100\niterations=10",
         );
+        assert_eq!(out, "iterations=10");
+    }
+    #[test]
+    fn drops_profileset_metric() {
+        let out = strip_simmit_blocked_directives("profileset_metric=raid_dps\niterations=10");
         assert_eq!(out, "iterations=10");
     }
     #[test]

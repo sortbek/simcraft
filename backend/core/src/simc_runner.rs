@@ -428,18 +428,14 @@ fn select_kept_profilesets(
 }
 
 /// Best "current DPS" we can compare against when deciding if a combo is still
-/// plausibly an upgrade. Reads the base actor mean from `sim.players[0]`, and
+/// plausibly an upgrade. Reads the base actor mean on the profileset metric, and
 /// folds in any profilesets named like "Currently Equipped*" (multi-talent jobs
 /// emit one per non-first talent) — taking the max so we don't prune a combo
 /// that beats one baseline but not another.
 fn baseline_mean_for_pruning(raw: &Value, profilesets: &[Value]) -> Option<f64> {
     let base = raw
         .get("sim")
-        .and_then(|s| s.get("players"))
-        .and_then(|p| p.as_array())
-        .and_then(|arr| arr.first())
-        .and_then(|p| p.get("collected_data"))
-        .and_then(|c| c.get("dps"))
+        .and_then(crate::result_parser::base_metric_block)
         .and_then(|d| d.get("mean"))
         .and_then(|m| m.as_f64());
 
@@ -572,6 +568,20 @@ pub fn is_dungeon_route_input(simc_input: &str) -> bool {
         let t = l.trim();
         t == "fight_style=DungeonRoute" || t == "fight_style=\"DungeonRoute\""
     })
+}
+
+/// Every actor and profileset is an Augmentation, so all are ranked on the same
+/// group metric (a talent loadout can switch a profileset to another spec).
+fn is_augmentation_input(simc_input: &str) -> bool {
+    let mut specs = simc_input
+        .lines()
+        .filter_map(|l| {
+            let t = l.trim();
+            t.strip_prefix("spec=")
+                .or_else(|| t.split_once("+=spec=").map(|(_, v)| v))
+        })
+        .peekable();
+    specs.peek().is_some() && specs.all(|v| v.trim() == "augmentation")
 }
 
 /// Build the full simc input from the options Value (convenience wrapper).
@@ -779,6 +789,12 @@ pub fn build_full_simc_input(b: &SimcInputBuild) -> String {
     ));
     if single_actor_batch {
         result.push_str("single_actor_batch=1\n");
+    }
+    // A solo Aug is simmed with SimC's stand-in allies; its gear is worth what
+    // the whole group does, as Raidbots ranks it. SimC drops single_actor_batch for Aug.
+    let own_dps_metric = options.get("own_dps_metric").and_then(|v| v.as_bool()) == Some(true);
+    if single_actor_batch && !own_dps_metric && is_augmentation_input(simc_input) {
+        result.push_str("profileset_metric=raid_dps\n");
     }
     result.push_str("optimize_expressions=1\n");
     result.push_str(&format!("target_error={}\n", target_error));
@@ -1871,6 +1887,45 @@ head=,id=1
         assert!(
             !build(serde_json::json!({ "power_infusion": 1 })).contains("override.power_infusion"),
             "it is no sim-wide override"
+        );
+    }
+
+    #[test]
+    fn a_solo_augmentation_is_ranked_on_group_dps() {
+        let build_with = |input: &str, single_actor_batch: bool, options: Value| {
+            build_full_simc_input(&SimcInputBuild::new(
+                input,
+                &options,
+                "Patchwerk",
+                0.1,
+                1000,
+                1,
+                300,
+                false,
+                single_actor_batch,
+                false,
+            ))
+        };
+        let build = |input: &str, single_actor_batch: bool| {
+            build_with(input, single_actor_batch, serde_json::json!({}))
+        };
+        let aug = "evoker=Test\nspec=augmentation\nhead=,id=1\n";
+        let dev = "evoker=Test\nspec=devastation\nhead=,id=1\n";
+        let mixed = "evoker=Test\nspec=augmentation\nprofileset.\"Dev\"+=spec=devastation\n";
+        assert!(build(aug, true).contains("profileset_metric=raid_dps"));
+        assert!(!build(dev, true).contains("raid_dps"));
+        assert!(
+            !build(mixed, true).contains("raid_dps"),
+            "a Devastation profileset has no group to be measured on"
+        );
+        assert!(
+            !build(aug, false).contains("raid_dps"),
+            "custom raid actors are real players, not stand-ins"
+        );
+        assert!(
+            !build_with(aug, true, serde_json::json!({ "own_dps_metric": true }))
+                .contains("raid_dps"),
+            "roster runs compare upgrade % across members"
         );
     }
 
