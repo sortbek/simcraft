@@ -10,6 +10,7 @@ import UpdateChecker from './UpdateChecker';
 import { useIsDesktop } from '../../lib/useIsDesktop';
 import { useLanguage } from '../../lib/i18n';
 import { useGame } from '../../lib/game';
+import { PRODUCT_NAME, useAppName } from '../../lib/appName';
 import { ROUTES, SIM_RESULT_PREFIX, isRouteActive } from '../../lib/routes';
 import packageJson from '../../../../package.json';
 import Tooltip from '../ui/Tooltip';
@@ -181,22 +182,26 @@ export default function Sidebar() {
 
   const isQuickSim = isRouteActive(pathname, [ROUTES.quickSim]);
   const { collapsed, toggle } = useSidebarCollapsed();
+  const { name: appTitle, custom: customName } = useAppName();
+  useEffect(() => {
+    if (customName) document.title = appTitle;
+  }, [appTitle, customName]);
 
   return (
     <aside className="desktop-no-drag fixed left-0 top-0 z-40 flex h-full w-[var(--sidebar-w)] flex-col overflow-hidden border-r border-line/[0.06] bg-surface-container-lowest transition-[width] duration-200">
       <div className="sb-item desktop-drag flex h-16 shrink-0 items-center px-[22px]">
         <Link
           href="/"
-          aria-label="SimHammer"
+          aria-label={appTitle}
           className="desktop-no-drag font-headline text-[19px] font-extrabold uppercase tracking-[0.02em] text-gold transition-colors hover:text-gold-light"
         >
           <span className="sb-full flex flex-col leading-none">
-            <span>SimHammer</span>
+            <span>{appTitle}</span>
             <span className="mt-1 font-sans text-[10.5px] font-bold tracking-[0.16em] text-gold/80">
               {t(game === 'forever' ? 'game.forever' : 'game.retail')}
             </span>
           </span>
-          <span className="sb-rail">S</span>
+          <span className="sb-rail">{appTitle.charAt(0).toUpperCase()}</span>
         </Link>
         <span className="sb-full ml-auto text-[11px] font-semibold tabular-nums text-outline">
           v{packageJson.version}
@@ -281,6 +286,17 @@ export default function Sidebar() {
 
         <div className="sb-full flex flex-col gap-1">
           <UpdateChecker />
+
+          {customName && (
+            <a
+              href="https://simhammer.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-[22px] text-center text-[11px] font-semibold text-outline transition-colors hover:text-gold"
+            >
+              {t('nav.poweredBy', { name: PRODUCT_NAME })}
+            </a>
+          )}
 
           <div className="flex items-center justify-around px-[22px]">
             <FooterIcon
