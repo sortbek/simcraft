@@ -266,6 +266,17 @@ export default function Sidebar() {
         />
       </nav>
 
+      {customName && (
+        <a
+          href="https://simhammer.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="sb-full shrink-0 px-[22px] pb-2 text-center text-[11px] font-semibold text-outline transition-colors hover:text-gold"
+        >
+          {t('nav.poweredBy', { name: PRODUCT_NAME })}
+        </a>
+      )}
+
       <div className="mt-auto flex shrink-0 flex-col gap-1 border-t border-line/[0.06] py-2.5">
         {isDesktop && (
           <Tooltip text={collapsed ? t('common.settings') : undefined}>
@@ -286,17 +297,6 @@ export default function Sidebar() {
 
         <div className="sb-full flex flex-col gap-1">
           <UpdateChecker />
-
-          {customName && (
-            <a
-              href="https://simhammer.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-[22px] text-center text-[11px] font-semibold text-outline transition-colors hover:text-gold"
-            >
-              {t('nav.poweredBy', { name: PRODUCT_NAME })}
-            </a>
-          )}
 
           <div className="flex items-center justify-around px-[22px]">
             <FooterIcon
