@@ -131,6 +131,7 @@
   "nav.github": "GitHub",
   "nav.website": "Website",
   "nav.poweredBy": "Powered by {name}",
+  "nav.donate": "Donate",
   "layout.pasteSimcExport": "Paste SimC addon export...",
   "layout.noCharacter": "No character",
   "layout.pasteSimcExportFull": "Paste your SimC addon export here...",

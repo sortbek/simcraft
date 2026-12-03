@@ -7,6 +7,7 @@
   "nav.github": "GitHub",
   "nav.website": "Сайт",
   "nav.poweredBy": "Работает на {name}",
+  "nav.donate": "Поддержать",
   "layout.pasteSimcExport": "Вставь экспорт аддона SimC...",
   "layout.noCharacter": "Нет персонажа",
   "layout.pasteSimcExportFull": "Вставь сюда экспорт аддона SimC...",
