@@ -39,7 +39,11 @@ fn extract_version(raw: &Value) -> String {
 /// `portion_apse` is normalized over total fight length, so per-ability rows sum to
 /// the player's overall DPS. The `portion_aps` variant divides by actor active time,
 /// which inflates abilities that only fire during short uptimes (e.g. pet windows).
+/// Heal and absorb entries (Leech, Ignore Pain) report healing here, so they count as 0.
 fn extract_portion_apse(stat: &Value) -> f64 {
+    if stat.get("type").is_some_and(|t| t != "damage") {
+        return 0.0;
+    }
     match stat.get("portion_apse") {
         Some(v) if v.is_object() => v.get("mean").and_then(|m| m.as_f64()).unwrap_or(0.0),
         Some(v) => v.as_f64().unwrap_or(0.0),
@@ -1150,6 +1154,34 @@ mod tests {
             }] }
         });
         assert!(parse_simc_result(&raw).get("setup").is_none());
+    }
+
+    /// Regression: simc's `stats` array also holds heal and absorb actions,
+    /// whose `portion_apse` is healing per second. Leech and Ignore Pain
+    /// showed up as DPS rows on a Protection Warrior.
+    #[test]
+    fn ability_breakdown_excludes_heals_and_absorbs() {
+        let raw = json!({
+            "sim": { "players": [{
+                "name": "Base",
+                "collected_data": { "dps": { "mean": 320.0 } },
+                "stats": [
+                    { "name": "auto_attack_mh", "type": "damage", "portion_apse": { "mean": 300.0 } },
+                    { "name": "leech", "type": "heal", "portion_apse": { "mean": 61.9 } },
+                    { "name": "ignore_pain", "type": "absorb", "portion_apse": { "mean": 40.0 } },
+                    { "name": "strike", "type": "damage", "portion_apse": { "mean": 20.0 },
+                      "children": [
+                        { "name": "strike_heal", "type": "heal", "portion_apse": { "mean": 15.0 } }
+                      ] }
+                ]
+            }] }
+        });
+        let parsed = parse_simc_result(&raw);
+        let rows = parsed["abilities"].as_array().unwrap();
+        let names: Vec<&str> = rows.iter().map(|r| r["name"].as_str().unwrap()).collect();
+        assert_eq!(names, ["auto_attack_mh", "strike"]);
+        assert_eq!(rows[1]["portion_dps"], 20.0);
+        assert!(rows[1].get("children").is_none());
     }
 
     /// A folio combination is tagged on the combo's metadata, and the row has to
