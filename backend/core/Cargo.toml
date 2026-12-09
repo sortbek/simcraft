@@ -23,7 +23,7 @@ regex = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 tempfile = "3"
 chrono = { version = "0.4", features = ["serde"] }
-jsonwebtoken = "9"
+jsonwebtoken = "10"
 ureq = { version = "3", features = ["json"] }
 flate2 = "1"
 tar = "0.4"
