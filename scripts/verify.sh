@@ -121,7 +121,7 @@ fi
 # they run whether or not desktop/node_modules has been installed.
 if has desktop; then
   gate "desktop: unit tests" "$ROOT/desktop" \
-    node --test src/main/deeplink.test.js src/main/windowBounds.test.js
+    node --test src/main/deeplink.test.js src/main/windowBounds.test.js src/main/simc.test.js scripts/download-simc.test.js
 fi
 
 # -------------------------------------------------------------------- summary
