@@ -60,4 +60,4 @@ jobs:
       # No npm ci: these suites require only node:test and local modules.
       # Installing electron here would add minutes and prove nothing.
       - name: Unit tests
-        run: node --test src/main/deeplink.test.js src/main/windowBounds.test.js
+        run: node --test src/main/deeplink.test.js src/main/windowBounds.test.js src/main/simc.test.js scripts/download-simc.test.js

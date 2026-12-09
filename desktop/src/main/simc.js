@@ -39,11 +39,14 @@ function createSimcController(ipcMain, config, settingsStore, getMainWindow) {
 
     ipcMain.handle("simc:check-updates", () => checkForUpdates(config.getSimcDir()));
 
-    ipcMain.handle("simc:install-version", async (_event, release) => {
+    ipcMain.handle("simc:install-version", async (_event, requested) => {
       const simcDir = config.getSimcDir();
       setStatus({ ready: simcStatus.ready, downloading: true, progress: 0, error: null });
 
       try {
+        // The page only picks a tag; where it downloads from is looked up here, never taken from the page.
+        const release = (await checkForUpdates(simcDir)).find((r) => r.tag === requested?.tag);
+        if (!release) throw new Error(`Unknown SimC release: ${requested?.tag}`);
         await installVersion(simcDir, release, (progress) => {
           emitDownloadProgress(progress);
         });
@@ -63,7 +66,12 @@ function createSimcController(ipcMain, config, settingsStore, getMainWindow) {
     });
 
     ipcMain.handle("simc:remove-version", (_event, tag) => {
-      removeVersion(config.getSimcDir(), tag);
+      const simcDir = config.getSimcDir();
+      // Only an installed version's own folder, never a path the page made up.
+      if (!listInstalledVersions(simcDir).some((v) => v.tag === tag)) {
+        return { success: false, error: `Unknown SimC version: ${tag}` };
+      }
+      removeVersion(simcDir, tag);
       return { success: true };
     });
   }

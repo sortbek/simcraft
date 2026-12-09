@@ -1,7 +1,7 @@
 const https = require("https");
 const fs = require("fs");
 const path = require("path");
-const { execSync } = require("child_process");
+const { execFileSync, execSync } = require("child_process");
 const os = require("os");
 
 const REPO = "sortbek/simc-builds";
@@ -11,6 +11,9 @@ const PLATFORM_ASSETS = {
   linux: "simc-linux-x64.tar.gz",
   darwin: "simc-macos-arm64.tar.gz",
 };
+
+// Only a real release tag: it becomes a folder name and part of an Expand-Archive command.
+const TAG_PATTERN = /^(weekly|nightly)-\d{4}-\d{2}-\d{2}(-[0-9a-f]+)?$/;
 
 const BINARY_NAME = process.platform === "win32" ? "simc.exe" : "simc";
 
@@ -228,6 +231,9 @@ function removeVersion(baseDir, tag) {
  * @returns {Promise<string>} Path to the simc binary
  */
 async function installVersion(baseDir, release, onProgress) {
+  if (!TAG_PATTERN.test(release.tag)) {
+    throw new Error(`Not a SimC release tag: ${release.tag}`);
+  }
   const versionDir = path.join(baseDir, release.tag);
   fs.mkdirSync(versionDir, { recursive: true });
 
@@ -244,7 +250,7 @@ async function installVersion(baseDir, release, onProgress) {
         { stdio: "ignore" }
       );
     } else {
-      execSync(`tar xzf "${tmpFile}" -C "${versionDir}"`, { stdio: "ignore" });
+      execFileSync("tar", ["xzf", tmpFile, "-C", versionDir], { stdio: "ignore" });
     }
 
     const binaryPath = path.join(versionDir, BINARY_NAME);
